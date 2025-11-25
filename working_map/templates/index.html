@@ -1,0 +1,134 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>毛球疗愈地图 - FurHealMap</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css" rel="stylesheet">
+  <style>
+    html,body{height:100%;margin:0;overflow:hidden}
+    #map{height:100%;width:100%}
+    /* 左侧抽屉 */
+    #drawer{
+      position:fixed;left:-360px;top:0;width:360px;height:100%;
+      background:#fff;box-shadow:2px 0 8px rgba(0,0,0,.3);
+      transition:left .3s;z-index:1000;display:flex;flex-direction:column;
+    }
+    #drawer.show{left:0}
+    #drawerHeader{min-height:58px}
+  </style>
+</head>
+<body>
+
+<!-- 地图容器 -->
+<div id="map"></div>
+
+<!-- 左上角按钮 -->
+<button id="btnToggle" class="btn btn-light btn-sm position-absolute top-0 start-0 m-2 shadow">☰ 管理店铺</button>
+
+<!-- 左侧抽屉 -->
+<div id="drawer">
+  <div id="drawerHeader" class="p-3 border-bottom">
+    <h5 class="mb-0">店铺管理</h5>
+  </div>
+  <div class="p-3 flex-fill overflow-auto">
+    <button class="btn btn-primary btn-sm mb-3" data-bs-toggle="modal" data-bs-target="#addModal">+ 新增</button>
+    <table id="table" class="table table-sm w-100">
+      <thead><tr><th>名称</th><th>地址</th><th>电话</th><th>类型</th><th></th></tr></thead>
+    </table>
+  </div>
+</div>
+
+<!-- 新增模态框 -->
+<div class="modal fade" id="addModal" tabindex="-1">
+  <div class="modal-dialog">
+    <form id="addForm" class="modal-content">
+      <div class="modal-header"><h5>新增店铺</h5></div>
+      <div class="modal-body">
+        <input name="name" class="form-control mb-2" placeholder="名称" required>
+        <input name="address" class="form-control mb-2" placeholder="地址" required>
+        <input name="phone" class="form-control mb-2" placeholder="电话">
+        <select name="type" class="form-select mb-2"><option value="store">宠物店</option><option value="hospital">宠物医院</option></select>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-primary">保存</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/jquery@3.7.0/dist/jquery.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://webapi.amap.com/maps?v=2.0&key="></script>
+<script>
+/* ========== 地图初始化 + 自动定位 ========== */
+const map = new AMap.Map('map', {
+  zoom: 16,
+  showIndoorMap: false,
+  mapStyle: "amap://styles/whitesmoke", //设置地图的显示样式
+  viewMode: "2D",
+});
+map.on("complete", () => {
+  console.log("map ready");
+  loadTableAndMarkers();
+});
+// 定位插件
+map.plugin('AMap.Geolocation', function() {
+  var geolocation = new AMap.Geolocation({
+    enableHighAccuracy: true, // 是否使用高精度定位，默认：true
+    timeout: 10000, // 设置定位超时时间，默认：无穷大
+    offset: [10, 20],  // 定位按钮的停靠位置的偏移量
+    zoomToAccuracy: true,  //  定位成功后调整地图视野范围使定位位置及精度范围视野内可见，默认：false
+    position: 'RB' //  定位按钮的排放位置,  RB表示右下
+  })
+
+  geolocation.getCurrentPosition(function(status,result){
+      if(status=='complete'){
+          onComplete(result)
+      }else{
+          onError(result)
+      }
+  });
+
+  function onComplete (data) {
+    // data是具体的定位信息
+    const lng = data.position.lng;
+    const lat = data.position.lat;
+    map.setCenter([118.805125, 31.963457]);
+    map.setZoom(16);
+    const marker = new AMap.Marker({
+    position: [118.805126, 31.963458],
+    content: '<div style="width:16px;height:16px;background:#4A90E2;border:2px solid #fff;border-radius:50%;"></div>',
+    offset: new AMap.Pixel(-8, -8)
+    });
+    map.add(marker);
+  }
+
+  function onError (data) {
+    // 定位出错
+    console.log(data)
+  }
+})
+
+function loadTableAndMarkers() {
+  $.get('/api/shops').then(data => {
+    console.log(data)
+    addMarkers(data);
+  });
+}
+function addMarkers(data) {
+  data.forEach(s => {
+    const marker = new AMap.Marker({
+      position: new AMap.LngLat(s.lng, s.lat),
+      title: s.name
+    });
+    map.add(marker);
+  });
+}
+
+/* ========== 首次加载 ========== */
+</script>
+</body>
+</html>
